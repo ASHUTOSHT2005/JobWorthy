@@ -1,4 +1,5 @@
-# ResumeFit AI
+# AI-Powered job assistant
+
 
 Prompt-engineered resume ↔ job-description analysis for the SCSE4041 Prompt Engineering mini-project (Bennett University).
 
