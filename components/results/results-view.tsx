@@ -1,5 +1,6 @@
 "use client";
 
+import { LocalReport } from "./local-report";
 import { FileSearch, Info } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAnalysis } from "@/components/providers/analysis-provider";
@@ -14,9 +15,10 @@ import { ScoreBreakdown } from "./score-breakdown";
 import { SkillAnalysis } from "./skill-analysis";
 
 export function ResultsView() {
-  const { analysis, reset } = useAnalysis();
+  const { local, analysis, reset } = useAnalysis();
   const router = useRouter();
 
+  if (local) return <LocalReport report={local} restart={()=>{reset(); router.push("/analyze");}} />;
   if (!analysis) {
     return (
       <div className="mx-auto flex max-w-md flex-col items-center px-4 py-24 text-center">
@@ -36,7 +38,7 @@ export function ResultsView() {
   const bulletsText = data.rewritten_bullets.map((b) => `• ${b}`).join("\n");
 
   return (
-    <div className="mx-auto max-w-6xl animate-fade-up space-y-6 px-4 py-10 sm:px-6 sm:py-14">
+    <div className="jw mx-auto max-w-6xl animate-fade-up space-y-6 px-4 py-10 sm:px-6 sm:py-14">
       <ResultsHeader
         response={analysis.response}
         sourceLabel={analysis.sourceLabel}

@@ -1,5 +1,6 @@
 "use client";
 
+import { compareLocal, localMode } from "@/lib/client/local";
 import { AlertCircle, Lock } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
@@ -21,7 +22,7 @@ interface Errors {
 
 export function AnalyzeWorkspace({ submit = submitAnalysis }: { submit?: typeof submitAnalysis }) {
   const router = useRouter();
-  const { setAnalysis } = useAnalysis();
+  const { setAnalysis, setLocal } = useAnalysis();
 
   const [mode, setMode] = useState<ResumeMode>("file");
   const [file, setFile] = useState<File | null>(null);
@@ -59,13 +60,21 @@ export function AnalyzeWorkspace({ submit = submitAnalysis }: { submit?: typeof 
         : { kind: "text", resumeText, jobDescription: jd, promptVersion };
 
     try {
+      if (localMode) {
+        const result = await compareLocal(input);
+        if (!controller.signal.aborted) {
+          setLocal(result);
+          router.push("/results");
+        }
+        return;
+      }
       const response = await submit(input, { onUploadProgress: setUploadProgress, signal: controller.signal });
       const sourceLabel = mode === "file" ? `${file!.name.split(".").pop()?.toUpperCase()} upload` : "Pasted text";
       setAnalysis({ response, sourceLabel, completedAt: Date.now() });
       router.push("/results");
     } catch (err) {
       const aborted = err instanceof AnalyzeRequestError && err.code === "ABORTED";
-      setErrors({ submit: aborted ? null : err instanceof AnalyzeRequestError ? err.message : "Something went wrong. Please try again." });
+      setErrors({ submit: controller.signal.aborted || aborted ? null : localMode ? "Unable to read the file. Paste 50–20,000 characters of resume text instead." : err instanceof AnalyzeRequestError ? err.message : "Something went wrong. Please try again." });
       setLoading(false);
       setUploadProgress(null);
     } finally {
@@ -76,17 +85,17 @@ export function AnalyzeWorkspace({ submit = submitAnalysis }: { submit?: typeof 
 
   if (loading) {
     return (
-      <div className="px-4 py-16 sm:py-24">
-        <AnalysisLoader uploadProgress={uploadProgress} onCancel={() => abortRef.current?.abort()} />
+      <div className="jw-loader px-4 py-16 sm:py-24">
+        {localMode ? <div role="status">Comparing terms on your device… <button type="button" onClick={()=>{abortRef.current?.abort();setLoading(false)}}>Cancel</button></div> : <AnalysisLoader uploadProgress={uploadProgress} onCancel={() => abortRef.current?.abort()} />}
       </div>
     );
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
-      <div className="mb-8 max-w-2xl">
+    <form onSubmit={onSubmit} noValidate className="jw mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
+      <div className="mb-8 jw-banner">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Analyze your resume</h1>
-        <p className="mt-2 text-fg-muted">Add your resume and the job description you&apos;re targeting.</p>
+        <p className="mt-2 text-fg-muted">{localMode ? "Compare skill keywords on your device. AI scoring and rewrites are unavailable in this edition." : "Add your resume and the job description you’re targeting."}</p>
       </div>
 
       {errors.submit && (
@@ -99,7 +108,7 @@ export function AnalyzeWorkspace({ submit = submitAnalysis }: { submit?: typeof 
         </div>
       )}
 
-      <div className="grid gap-8 lg:grid-cols-2 lg:gap-10">
+      <div className="jw-inputs grid gap-5 lg:grid-cols-2">
         <ResumeUploader
           mode={mode}
           onModeChange={(m) => {
@@ -131,13 +140,13 @@ export function AnalyzeWorkspace({ submit = submitAnalysis }: { submit?: typeof 
       </div>
 
       <div className="mt-8">
-        <AnalysisOptions promptVersion={promptVersion} onChange={setPromptVersion} disabled={loading} />
+        {!localMode && <AnalysisOptions promptVersion={promptVersion} onChange={setPromptVersion} disabled={loading} />}
       </div>
 
       <div className="mt-8 flex flex-col-reverse items-stretch gap-4 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
         <p className="flex items-center gap-2 text-xs text-fg-subtle">
           <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          Contact details are removed before analysis. Nothing is stored.
+          {localMode ? "Files and text stay in this tab." : "We try to remove contact details before sending text to Gemini. Remove sensitive information first."}
         </p>
         <AnalyzeButton loading={loading} />
       </div>

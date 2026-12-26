@@ -76,7 +76,7 @@ async function hasImages(page: { getOperatorList(): Promise<{ fnArray: number[] 
 }
 
 /** Extract text from every page of a PDF held in memory. No temp files are written. */
-export async function extractPdfText(buf: Buffer): Promise<{ text: string; pages: number }> {
+export async function extractPdfText(buf: Uint8Array): Promise<{ text: string; pages: number }> {
   let pdf;
   try {
     pdf = await getDocumentProxy(new Uint8Array(buf), {

@@ -1,5 +1,17 @@
 # JobWorthy
 
+[Open the public site](https://jobworthy.deftbun256.chatgpt.site/) · [Compare a resume](https://jobworthy.deftbun256.chatgpt.site/analyze/)
+
+## Public browser edition
+
+The public deployment runs on ChatGPT Sites. It reads pasted text, text PDFs and DOCX files in the browser. It calculates coverage as the percentage of distinct recognized job skill phrases found in the resume. If no known skills appear, it uses longer keywords instead. Results stay in memory and can be printed. This edition has no Gemini endpoint, AI scoring or automated rewriting.
+
+After `npm ci`, run `node scripts/export-local.mjs` to build the public edition in `out/`. The script uses a temporary copy, excludes the API route and sets `NEXT_PUBLIC_LOCAL_ONLY=1` for that build. Deploy the output as static files, including the Next.js route data and assets. GitHub pushes do not automatically republish the Site.
+
+## Full Next.js edition
+
+Use the setup below for server-side Gemini analysis. Keep `GEMINI_API_KEY` in server secrets and leave `NEXT_PUBLIC_LOCAL_ONLY` unset. Configure provider quotas and request limits before exposing paid analysis publicly.
+
 
 Prompt-engineered resume ↔ job-description analysis for the SCSE4041 Prompt Engineering mini-project (Bennett University).
 

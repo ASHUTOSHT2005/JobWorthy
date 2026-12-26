@@ -1,13 +1,7 @@
 import Link from "next/link";
-import { Onest } from "next/font/google";
+import { localMode } from "@/lib/client/local";
 import { ArrowUpRight, Plus } from "lucide-react";
 import s from "./baseline.module.css";
-
-const onest = Onest({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  display: "swap",
-});
 
 const steps = [
   [
@@ -20,7 +14,7 @@ const steps = [
   ],
   [
     "Review your match",
-    "Check the score breakdown, compare matched and missing skills, and verify each suggested rewrite against your experience.",
+    localMode ? "Review shared terms and gaps, then save your report as a PDF." : "Check the score breakdown, compare matched and missing skills, and verify each suggested rewrite against your experience.",
   ],
 ];
 
@@ -34,7 +28,7 @@ function Start() {
 
 export default function LandingPage() {
   return (
-    <div className={onest.className + " " + s.page}>
+    <div className={s.page}>
       <section className={s.hero}>
         <h1>
           {["Find", "your", "fit"].map((word) => (
@@ -77,12 +71,12 @@ export default function LandingPage() {
           </div>
           <a className={s.glass} href="#example">
             <span>
-              Sample report
+              Writing example
               <br />
               <strong>Product designer</strong>
             </span>
             <span className={s.score}>
-              82<small>/100</small>
+              <ArrowUpRight aria-hidden />
             </span>
           </a>
         </div>
@@ -106,7 +100,7 @@ export default function LandingPage() {
           <br />
           Two drafts.
         </h2>
-        <p>Sample report · Product designer · 82/100</p>
+        <p>Writing example · Product designer</p>
         <div className={s.cards}>
           <article>
             <small>Original bullet</small>
@@ -128,8 +122,8 @@ export default function LandingPage() {
         {[
           "2|Upload formats",
           "5 MB|File size limit",
-          "5|Scoring criteria",
-          "100|Possible points",
+          localMode ? "20|PDF page limit" : "5|Scoring criteria",
+          localMode ? "0|Files sent" : "100|Possible points",
         ].map((item) => {
           const [value, label] = item.split("|");
           return (
@@ -143,8 +137,7 @@ export default function LandingPage() {
       <section className={s.privacy} id="privacy">
         <h2>Before you upload</h2>
         <p>
-          JobWorthy sends text to Gemini for analysis after attempting to remove
-          personal details. Remove sensitive information yourself first. Results
+          {localMode ? "Your files and text stay in this browser. This edition compares keywords locally without Gemini." : "JobWorthy sends text to Gemini after attempting to remove personal details. Remove sensitive information first."} Results
           clear on refresh, so save a PDF if you want a copy.
         </p>
         <Start />

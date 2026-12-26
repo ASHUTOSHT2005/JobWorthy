@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import type { Comparison } from "@/lib/client/local";
 import type { AnalysisResponse } from "@/lib/client/analyze-api";
 
 export interface StoredAnalysis {
@@ -11,6 +12,8 @@ export interface StoredAnalysis {
 }
 
 interface AnalysisContextValue {
+  local: Comparison | null;
+  setLocal: (result:Comparison) => void;
   analysis: StoredAnalysis | null;
   setAnalysis: (a: StoredAnalysis) => void;
   reset: () => void;
@@ -25,8 +28,9 @@ const AnalysisContext = createContext<AnalysisContextValue | null>(null);
 export function AnalysisProvider({ children, initialAnalysis = null }: { children: ReactNode; initialAnalysis?: StoredAnalysis | null }) {
   const [analysis, setAnalysisState] = useState<StoredAnalysis | null>(initialAnalysis);
   const setAnalysis = useCallback((a: StoredAnalysis) => setAnalysisState(a), []);
-  const reset = useCallback(() => setAnalysisState(null), []);
-  const value = useMemo(() => ({ analysis, setAnalysis, reset }), [analysis, setAnalysis, reset]);
+  const [local,setLocal] = useState<Comparison|null>(null);
+  const reset = useCallback(() => { setAnalysisState(null); setLocal(null); }, []);
+  const value = useMemo(() => ({ local, setLocal, analysis, setAnalysis, reset }), [local, analysis, setAnalysis, reset]);
   return <AnalysisContext.Provider value={value}>{children}</AnalysisContext.Provider>;
 }
 

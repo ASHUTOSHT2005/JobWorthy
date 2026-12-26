@@ -16,7 +16,7 @@ export function ResultsHeader({
 }) {
   const { data, metadata } = response;
   return (
-    <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+    <div className="jw-banner flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Your analysis</h1>
         <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-fg-muted">
