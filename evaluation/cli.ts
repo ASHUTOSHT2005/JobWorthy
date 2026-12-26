@@ -1,5 +1,5 @@
 /**
- * ResumeFit AI evaluation CLI.
+ * JobWorthy evaluation CLI.
  *
  *   npm run evaluate -- --preset smoke                    # 6 calls, integration check
  *   npm run evaluate -- --preset prompt-comparison --yes  # RQ1 (75 calls)

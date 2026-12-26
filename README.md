@@ -1,4 +1,4 @@
-# AI-Powered job assistant
+# JobWorthy
 
 
 Prompt-engineered resume ↔ job-description analysis for the SCSE4041 Prompt Engineering mini-project (Bennett University).

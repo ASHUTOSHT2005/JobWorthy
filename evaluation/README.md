@@ -1,4 +1,4 @@
-# ResumeFit AI: Evaluation Framework (Milestone 4)
+# JobWorthy: Evaluation Framework (Milestone 4)
 
 A reproducible framework for measuring how prompt engineering (RQ1) and model choice (RQ2) affect resume-analysis quality.
 

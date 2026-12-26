@@ -5,7 +5,7 @@ import { SiteHeader } from "@/components/site/site-header";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "ResumeFit AI", template: "%s · ResumeFit AI" },
+  title: { default: "JobWorthy", template: "%s · JobWorthy" },
   description:
     "Compare your resume with a job description. See matched and missing skills, rubric-based scoring and grounded bullet rewrites.",
 };

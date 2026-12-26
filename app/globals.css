@@ -101,3 +101,7 @@ body {
   body { background: #fff; color: #000; }
   .print-break-avoid { break-inside: avoid; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
