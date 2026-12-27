@@ -1,7 +1,10 @@
+import { needsOnDeviceAI } from "@/lib/ai/device-policy";
 import Link from "next/link";
 import { localMode } from "@/lib/client/local";
 import { ArrowUpRight, Plus } from "lucide-react";
 import s from "./baseline.module.css";
+
+const deviceOnly = !localMode && needsOnDeviceAI();
 
 const steps = [
   [
@@ -14,7 +17,11 @@ const steps = [
   ],
   [
     "Review your match",
-    localMode ? "Review shared terms and gaps, then save your report as a PDF." : "Check the score breakdown, compare matched and missing skills, and verify each suggested rewrite against your experience.",
+    localMode
+      ? "Review shared terms and gaps, then save your report as a PDF."
+      : deviceOnly
+        ? "Use Gemini Nano for a score and suggested rewrites on compatible Chrome desktops, or compare keywords in any modern browser."
+        : "Check the score breakdown, compare matched and missing skills, and verify each suggested rewrite against your experience.",
   ],
 ];
 
@@ -64,8 +71,9 @@ export default function LandingPage() {
         <div className={s.bottom}>
           <div>
             <p>
-              See how your resume matches a job description and where to make
-              each bullet more specific.
+              {deviceOnly
+                ? "Compare your resume with a job on your device. Get AI feedback with Gemini Nano on supported Chrome desktops."
+                : "See how your resume matches a job description and where to make each bullet more specific."}
             </p>
             <Start />
           </div>
@@ -123,7 +131,7 @@ export default function LandingPage() {
           "2|Upload formats",
           "5 MB|File size limit",
           localMode ? "20|PDF page limit" : "5|Scoring criteria",
-          localMode ? "0|Files sent" : "100|Possible points",
+          localMode || deviceOnly ? "0|Files sent" : "100|Possible points",
         ].map((item) => {
           const [value, label] = item.split("|");
           return (
@@ -137,8 +145,12 @@ export default function LandingPage() {
       <section className={s.privacy} id="privacy">
         <h2>Before you upload</h2>
         <p>
-          {localMode ? "Your files and text stay in this browser. This edition compares keywords locally without Gemini." : "JobWorthy sends text to Gemini after attempting to remove personal details. Remove sensitive information first."} Results
-          clear on refresh, so save a PDF if you want a copy.
+          {localMode
+            ? "Your files and text stay in this browser. This edition compares keywords locally without Gemini."
+            : deviceOnly
+              ? "Your resume and job description stay on your device. Chrome may need to download Gemini Nano first. Keyword comparison works without the model."
+              : "JobWorthy sends text to Gemini after attempting to remove personal details. Remove sensitive information first."}{" "}
+          Results clear on refresh, so save a PDF if you want a copy.
         </p>
         <Start />
       </section>

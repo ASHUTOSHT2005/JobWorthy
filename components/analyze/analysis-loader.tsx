@@ -21,7 +21,7 @@ const STEP_MS = 2600;
  * Illustrative progress only: steps advance on a timer, not on backend events,
  * and stop on the last step until the response arrives. The upload bar is real.
  */
-export function AnalysisLoader({ uploadProgress, onCancel }: { uploadProgress: number | null; onCancel: () => void }) {
+export function AnalysisLoader({ uploadProgress, onCancel, deviceOnly }: { uploadProgress: number | null; onCancel: () => void; deviceOnly?: boolean }) {
   const [step, setStep] = useState(0);
   useEffect(() => {
     const t = setInterval(() => setStep((s) => Math.min(s + 1, LOADER_STEPS.length - 1)), STEP_MS);
@@ -33,7 +33,7 @@ export function AnalysisLoader({ uploadProgress, onCancel }: { uploadProgress: n
   return (
     <div className="mx-auto w-full max-w-md animate-fade-up rounded-2xl border border-border bg-surface p-6 sm:p-8">
       <h2 className="text-lg font-semibold tracking-tight">Analyzing your resume</h2>
-      <p className="mt-1 text-sm text-fg-muted">This can take up to a minute, depending on AI service demand.</p>
+      <p className="mt-1 text-sm text-fg-muted">{deviceOnly ? "Gemini Nano is working on this device. Keep this tab open." : "This may take a few minutes, depending on Gemini availability."}</p>
 
       {uploadProgress !== null && (
         <div className="mt-6">
@@ -71,7 +71,7 @@ export function AnalysisLoader({ uploadProgress, onCancel }: { uploadProgress: n
         {LOADER_STEPS[step]}
       </p>
 
-      <p className="mt-6 text-xs text-fg-subtle">Steps are indicative. The analysis runs as a single request.</p>
+      <p className="mt-6 text-xs text-fg-subtle">Steps are illustrative.</p>
       <Button variant="ghost" size="sm" className="mt-3 -ml-3" onClick={onCancel}>
         Cancel
       </Button>

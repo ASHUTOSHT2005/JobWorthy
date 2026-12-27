@@ -1,12 +1,22 @@
 "use client";
 
+import { DeviceOptions } from "./device-options";
+import { nanoAvailability, runNano } from "@/lib/client/gemini-nano";
 import { compareLocal, localMode } from "@/lib/client/local";
 import { AlertCircle, Lock } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useAnalysis } from "@/components/providers/analysis-provider";
-import { AnalyzeRequestError, submitAnalysis, type AnalyzeInput } from "@/lib/client/analyze-api";
-import { validateJobDescription, validateResumeFile, validateResumeText } from "@/lib/client/validate-input";
+import {
+  AnalyzeRequestError,
+  submitAnalysis,
+  type AnalyzeInput,
+} from "@/lib/client/analyze-api";
+import {
+  validateJobDescription,
+  validateResumeFile,
+  validateResumeText,
+} from "@/lib/client/validate-input";
 import type { PromptVersion } from "@/lib/prompts/prompt-types";
 import { AnalysisLoader } from "./analysis-loader";
 import { AnalysisOptions } from "./analysis-options";
@@ -20,7 +30,30 @@ interface Errors {
   submit?: string | null;
 }
 
-export function AnalyzeWorkspace({ submit = submitAnalysis }: { submit?: typeof submitAnalysis }) {
+export function AnalyzeWorkspace({
+  submit = submitAnalysis,
+  deviceOnly = false,
+}: {
+  submit?: typeof submitAnalysis;
+  deviceOnly?: boolean;
+}) {
+  const [nanoChoice, selectNano] = useState<boolean | null>(null);
+  const [nanoState, setNanoState] = useState<
+    Awaited<ReturnType<typeof nanoAvailability>> | "checking"
+  >("checking");
+  useEffect(() => {
+    if (!deviceOnly || localMode) return;
+    let live = true;
+    void nanoAvailability().then((s) => {
+      if (live) setNanoState(s);
+    });
+    return () => {
+      live = false;
+    };
+  }, [deviceOnly]);
+  const useNano = nanoChoice ?? nanoState === "available";
+  const [keywordsOnly, setKeywordsOnly] = useState(false);
+  const keywords = localMode || (deviceOnly ? !useNano : keywordsOnly);
   const router = useRouter();
   const { setAnalysis, setLocal } = useAnalysis();
 
@@ -37,7 +70,12 @@ export function AnalyzeWorkspace({ submit = submitAnalysis }: { submit?: typeof 
   const abortRef = useRef<AbortController | null>(null);
 
   function validate(): Errors {
-    const resume = mode === "file" ? (file ? validateResumeFile(file) : "Upload your resume (PDF or DOCX).") : validateResumeText(resumeText);
+    const resume =
+      mode === "file"
+        ? file
+          ? validateResumeFile(file)
+          : "Upload your resume (PDF or DOCX)."
+        : validateResumeText(resumeText);
     return { resume, jd: validateJobDescription(jd) };
   }
 
@@ -52,7 +90,7 @@ export function AnalyzeWorkspace({ submit = submitAnalysis }: { submit?: typeof 
     setLoading(true);
     const controller = new AbortController();
     abortRef.current = controller;
-    setUploadProgress(mode === "file" ? 0 : null);
+    setUploadProgress(!deviceOnly && !keywords && mode === "file" ? 0 : null);
 
     const input: AnalyzeInput =
       mode === "file"
@@ -60,21 +98,48 @@ export function AnalyzeWorkspace({ submit = submitAnalysis }: { submit?: typeof 
         : { kind: "text", resumeText, jobDescription: jd, promptVersion };
 
     try {
-      if (localMode) {
+      if (keywords) {
         const result = await compareLocal(input);
         if (!controller.signal.aborted) {
           setLocal(result);
           router.push("/results");
-        }
+        } else setLoading(false);
         return;
       }
-      const response = await submit(input, { onUploadProgress: setUploadProgress, signal: controller.signal });
-      const sourceLabel = mode === "file" ? `${file!.name.split(".").pop()?.toUpperCase()} upload` : "Pasted text";
+      const response = deviceOnly
+        ? await runNano(
+            input,
+            AbortSignal.any([controller.signal, AbortSignal.timeout(180000)]),
+          )
+        : await submit(input, {
+            onUploadProgress: setUploadProgress,
+            signal: controller.signal,
+          });
+      if (controller.signal.aborted) {
+        setLoading(false);
+        return;
+      }
+      const sourceLabel =
+        mode === "file"
+          ? `${file!.name.split(".").pop()?.toUpperCase()} upload`
+          : "Pasted text";
       setAnalysis({ response, sourceLabel, completedAt: Date.now() });
       router.push("/results");
     } catch (err) {
-      const aborted = err instanceof AnalyzeRequestError && err.code === "ABORTED";
-      setErrors({ submit: controller.signal.aborted || aborted ? null : localMode ? "Unable to read the file. Paste 50–20,000 characters of resume text instead." : err instanceof AnalyzeRequestError ? err.message : "Something went wrong. Please try again." });
+      const aborted =
+        err instanceof AnalyzeRequestError && err.code === "ABORTED";
+      setErrors({
+        submit:
+          controller.signal.aborted || aborted
+            ? null
+            : deviceOnly && !keywords
+              ? "Gemini Nano couldn’t validate a report. Try shorter text or switch to keyword comparison."
+              : keywords
+                ? "Unable to read the file. Paste 50–20,000 characters of resume text instead."
+                : err instanceof AnalyzeRequestError
+                  ? err.message
+                  : "Something went wrong. Please try again.",
+      });
       setLoading(false);
       setUploadProgress(null);
     } finally {
@@ -86,20 +151,78 @@ export function AnalyzeWorkspace({ submit = submitAnalysis }: { submit?: typeof 
   if (loading) {
     return (
       <div className="jw-loader px-4 py-16 sm:py-24">
-        {localMode ? <div role="status">Comparing terms on your device… <button type="button" onClick={()=>{abortRef.current?.abort();setLoading(false)}}>Cancel</button></div> : <AnalysisLoader uploadProgress={uploadProgress} onCancel={() => abortRef.current?.abort()} />}
+        {keywords ? (
+          <div role="status">
+            Comparing terms on your device…{" "}
+            <button
+              type="button"
+              onClick={() => {
+                abortRef.current?.abort();
+                setLoading(false);
+              }}
+            >
+              Cancel
+            </button>
+          </div>
+        ) : (
+          <AnalysisLoader
+            deviceOnly={deviceOnly}
+            uploadProgress={uploadProgress}
+            onCancel={() => abortRef.current?.abort()}
+          />
+        )}
       </div>
     );
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="jw mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
+    <form
+      onSubmit={onSubmit}
+      noValidate
+      className="jw mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14"
+    >
       <div className="mb-8 jw-banner">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Analyze your resume</h1>
-        <p className="mt-2 text-fg-muted">{localMode ? "Compare skill keywords on your device. AI scoring and rewrites are unavailable in this edition." : "Add your resume and the job description you’re targeting."}</p>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+          Analyze your resume
+        </h1>
+        <p className="mt-2 text-fg-muted">
+          {localMode
+            ? "Compare skill keywords on your device. AI scoring and rewrites are unavailable in this edition."
+            : deviceOnly
+              ? "Compare your resume with a job description privately on this device."
+              : "Add your resume and the job description you’re targeting."}
+        </p>
       </div>
 
+      {!localMode && deviceOnly && (
+        <DeviceOptions
+          initial={nanoState}
+          ai={useNano}
+          choose={(value) => {
+            selectNano(value);
+            if (value) setNanoState("available");
+            setErrors({});
+          }}
+        />
+      )}
+      {!localMode && !deviceOnly && (
+        <label className="mb-6 flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={keywordsOnly}
+            onChange={(event) => {
+              setKeywordsOnly(event.target.checked);
+              setErrors({});
+            }}
+          />
+          Compare keywords on my device instead of sending text to Gemini
+        </label>
+      )}
       {errors.submit && (
-        <div role="alert" className="mb-6 flex items-start gap-3 rounded-xl border border-bad/30 bg-bad-soft p-4 text-sm text-bad">
+        <div
+          role="alert"
+          className="mb-6 flex items-start gap-3 rounded-xl border border-bad/30 bg-bad-soft p-4 text-sm text-bad"
+        >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <div>
             <p className="font-medium">Analysis failed</p>
@@ -140,13 +263,21 @@ export function AnalyzeWorkspace({ submit = submitAnalysis }: { submit?: typeof 
       </div>
 
       <div className="mt-8">
-        {!localMode && <AnalysisOptions promptVersion={promptVersion} onChange={setPromptVersion} disabled={loading} />}
+        {!keywords && (
+          <AnalysisOptions
+            promptVersion={promptVersion}
+            onChange={setPromptVersion}
+            disabled={loading}
+          />
+        )}
       </div>
 
       <div className="mt-8 flex flex-col-reverse items-stretch gap-4 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
         <p className="flex items-center gap-2 text-xs text-fg-subtle">
           <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          {localMode ? "Files and text stay in this tab." : "We try to remove contact details before sending text to Gemini. Remove sensitive information first."}
+          {keywords || deviceOnly
+            ? "Files and text stay on this device."
+            : "We try to remove contact details before sending text to Gemini. Remove sensitive information first."}
         </p>
         <AnalyzeButton loading={loading} />
       </div>

@@ -77,7 +77,7 @@ export function compareTerms(resume: string, job: string) {
 }
 export type Comparison = ReturnType<typeof compareTerms>;
 
-export async function compareLocal(input: AnalyzeInput) {
+export async function readResumeText(input: AnalyzeInput) {
   let text: string;
   if (input.kind === "text") text = input.resumeText;
   else {
@@ -101,5 +101,9 @@ export async function compareLocal(input: AnalyzeInput) {
   }
   if (text.trim().length < 50 || text.length > 20000)
     throw new Error("Unsupported text length");
-  return compareTerms(text, input.jobDescription);
+  return text;
+}
+
+export async function compareLocal(input: AnalyzeInput) {
+  return compareTerms(await readResumeText(input), input.jobDescription);
 }

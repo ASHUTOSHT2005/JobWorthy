@@ -1,9 +1,7 @@
 import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { ModelError, type GenerateRequest, type GenerateResult, type ModelClient } from "./model-client";
 
-// gemini-2.5-* is closed to new API keys (404). 3.5-flash chosen as the default after a live
-// check on 2026-11-21: 3.8-flash returned 503 "high demand"; 3.5-flash + LOW thinking ≈ 21 s.
-const DEFAULT_MODEL = "gemini-3.5-flash";
+const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 const DEFAULT_THINKING_LEVEL = ThinkingLevel.LOW;
 const DEFAULT_TIMEOUT_MS = 120_000;
 const TRANSIENT_RETRIES = 2;
