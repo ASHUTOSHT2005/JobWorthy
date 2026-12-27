@@ -1,26 +1,31 @@
 # JobWorthy
 
-[Open the public site](https://jobworthy.deftbun256.chatgpt.site/) · [Compare a resume](https://jobworthy.deftbun256.chatgpt.site/analyze/)
+[Open JobWorthy](https://ai-powered-job-assistant-pink.vercel.app/) · [Compare a resume](https://ai-powered-job-assistant-pink.vercel.app/analyze)
 
-## Public browser edition
+JobWorthy compares a resume with a job description. Paste your resume or upload a text-based PDF or DOCX file, then paste the job description. Review matching skills and gaps, and use **Save as PDF** to keep your report. Refreshing the page clears the results.
 
-The public deployment runs on ChatGPT Sites. It reads pasted text, text PDFs and DOCX files in the browser. It calculates coverage as the percentage of distinct recognized job skill phrases found in the resume. If no known skills appear, it uses longer keywords instead. Results stay in memory and can be printed. This edition has no Gemini endpoint, AI scoring or automated rewriting.
+## Production on Vercel
 
-After `npm ci`, run `node scripts/export-local.mjs` to build the public edition in `out/`. The script uses a temporary copy, excludes the API route and sets `NEXT_PUBLIC_LOCAL_ONLY=1` for that build. Deploy the output as static files, including the Next.js route data and assets. GitHub pushes do not automatically republish the Site.
+Vercel deploys the `main` branch to [ai-powered-job-assistant-pink.vercel.app](https://ai-powered-job-assistant-pink.vercel.app/). The default configuration processes resumes in the browser without a cloud API key.
 
-## Vercel Hobby deployment
+- **On-device AI** uses [Gemini Nano](https://developer.chrome.com/docs/ai/prompt-api) on supported desktop Chrome installations for English-language feedback, a match score and suggested rewrites. Choosing **Enable Gemini Nano** may start a download of several GB. Chrome manages model availability and storage.
+- **Keyword comparison** works without the model. It shows the percentage of distinct recognized skill phrases from the job description found in the resume. If no skills are recognized, it uses longer keywords. Coverage measures wording overlap and cannot predict hiring outcomes.
 
-Use the Next.js preset, Node.js 24 and the default project root. Leave the environment variables empty. The Vercel build disables server-side inference by default, even if a team key is inherited. It never purchases credits or routes requests through AI Gateway.
+### Deploy from GitHub
 
-- Supported desktop Chrome installations run [Gemini Nano](https://developer.chrome.com/docs/ai/prompt-api) locally in English. The first setup can download several GB after a user explicitly chooses to enable the model. Chrome manages availability and storage.
-- The app validates generated JSON and evidence, recomputes the score, and releases the local session. A failed AI report can be retried with shorter text or replaced by a clearly labeled keyword comparison.
-- Unsupported devices can compare keywords. Files are read locally, and this mode never sends resume text to an API.
-- Test the hosted behavior locally with `VERCEL=1 npm run build` followed by `VERCEL=1 npm start`. The disabled server endpoint responds with 503 by design.
+Import the repository into Vercel with the Next.js preset, Node.js 24 and the default project root. Use `main` as the production branch and leave the environment variables empty. Server-side inference is disabled by default on Vercel, even if the team has a shared key. In this mode `POST /api/analyze` returns HTTP 503 by design.
+
+To test the production configuration locally after installing dependencies, run `VERCEL=1 npm run build` followed by `VERCEL=1 npm start`.
+
+### Separate static demo
+
+The earlier [ChatGPT Sites demo](https://jobworthy.deftbun256.chatgpt.site/) supports keyword comparison only. It updates separately from Vercel. To reproduce it after `npm ci`, run `node scripts/export-local.mjs`. The script uses a temporary copy, excludes the API route and sets `NEXT_PUBLIC_LOCAL_ONLY=1` for that build. Deploy the contents of `out/`, including the Next.js route data and assets.
 
 ## Optional server-side Next.js edition
 
 The optional server edition is separate from the zero-cost deployment. On Vercel it requires explicitly setting `JOBWORTHY_CLOUD_AI=1` as well as a server key and redeploying. Google usage can be billable. Review [Google’s terms](https://ai.google.dev/gemini-api/terms) before use, including regional and age restrictions. Never send personal, confidential or sensitive information to unpaid Google API services. Keep `GEMINI_API_KEY` in server secrets and leave `NEXT_PUBLIC_LOCAL_ONLY` unset. Configure provider quotas and request limits before exposing paid analysis publicly.
 
+## Project background
 
 Prompt-engineered resume ↔ job-description analysis for the SCSE4041 Prompt Engineering mini-project (Bennett University).
 
@@ -43,16 +48,20 @@ npm run evaluate -- --preset prompt-comparison --yes   # RQ1, 75 calls
 - "Save as PDF" uses the browser's print dialog with a print stylesheet, so there is no PDF library.
 - Original bullets are not shown next to rewrites, because the API deliberately doesn't return resume text.
 
-## Setup
+## Local setup
+
+Use Node.js 24. For on-device analysis and keyword comparison, leave `GEMINI_API_KEY` unset.
+
 ```bash
-npm install
-cp .env.example .env.local   # set GEMINI_API_KEY
-npm run dev                  # http://localhost:3000
+npm ci
+npm run dev  # http://localhost:3000
 ```
+
+For the optional server edition, copy `.env.example` to `.env.local` and set `GEMINI_API_KEY`. Keep `.env.local` out of Git.
 
 | Variable | Required | Default |
 |---|---|---|
-| `GEMINI_API_KEY` | yes | — |
+| `GEMINI_API_KEY` | server edition only | — |
 | `GEMINI_MODEL` | no | `gemini-3.5-flash-lite` |
 | `GEMINI_TIMEOUT_MS` | no | `120000` |
 | `GEMINI_THINKING_LEVEL` | no | `LOW` |
@@ -68,7 +77,7 @@ npm run dev                  # http://localhost:3000
 
 Not supported: `.doc`, images, scanned PDFs (no OCR), password-protected files.
 
-## API — `POST /api/analyze`
+## Optional server API — `POST /api/analyze`
 
 ### A. Text input (`application/json`, unchanged from Milestone 1)
 ```json
