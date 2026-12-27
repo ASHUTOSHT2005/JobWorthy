@@ -2,12 +2,13 @@ import type { Metadata, Viewport } from "next";
 import { AnalysisProvider } from "@/components/providers/analysis-provider";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
+import "@fontsource-variable/onest";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "ResumeFit AI", template: "%s · ResumeFit AI" },
+  title: { default: "JobWorthy", template: "%s · JobWorthy" },
   description:
-    "Compare your resume with a job description. See matched and missing skills, rubric-based scoring and grounded bullet rewrites.",
+    "Compare your resume with a job description. Find matching skills and identify gaps in your resume.",
 };
 
 export const viewport: Viewport = {

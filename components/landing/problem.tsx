@@ -12,7 +12,7 @@ export function Problem() {
             <em> this</em> job.
           </p>
           <p>
-            ResumeFit AI compares your resume with one specific job description. It shows which requirements your resume
+            JobWorthy compares your resume with one specific job description. It shows which requirements your resume
             already supports, which ones it doesn&apos;t, and how each part of the score was reached.
           </p>
         </div>

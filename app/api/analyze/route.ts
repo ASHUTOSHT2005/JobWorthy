@@ -1,3 +1,4 @@
+import { deviceOnlyDeployment } from "@/lib/ai/device-policy";
 import { NextResponse } from "next/server";
 import { AnalysisError, analyzeResume } from "@/lib/ai/analyze-resume";
 import { createGeminiClient } from "@/lib/ai/gemini";
@@ -23,6 +24,9 @@ const MULTIPART_MAX_BYTES = MAX_UPLOAD_BYTES + LIMITS.bodyMaxBytes;
  * Both paths converge on the same validated request → analyzeResume().
  */
 export async function POST(request: Request) {
+  if (deviceOnlyDeployment()) {
+    return NextResponse.json({ success: false, error: { code: "CONFIG_ERROR", message: "Use the on-device analyzer." } }, { status: 503 });
+  }
   const contentType = request.headers.get("content-type") ?? "";
   const isMultipart = contentType.toLowerCase().startsWith("multipart/form-data");
 

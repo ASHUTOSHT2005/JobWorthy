@@ -1,4 +1,25 @@
-# AI-Powered job assistant
+# JobWorthy
+
+[Open the public site](https://jobworthy.deftbun256.chatgpt.site/) · [Compare a resume](https://jobworthy.deftbun256.chatgpt.site/analyze/)
+
+## Public browser edition
+
+The public deployment runs on ChatGPT Sites. It reads pasted text, text PDFs and DOCX files in the browser. It calculates coverage as the percentage of distinct recognized job skill phrases found in the resume. If no known skills appear, it uses longer keywords instead. Results stay in memory and can be printed. This edition has no Gemini endpoint, AI scoring or automated rewriting.
+
+After `npm ci`, run `node scripts/export-local.mjs` to build the public edition in `out/`. The script uses a temporary copy, excludes the API route and sets `NEXT_PUBLIC_LOCAL_ONLY=1` for that build. Deploy the output as static files, including the Next.js route data and assets. GitHub pushes do not automatically republish the Site.
+
+## Vercel Hobby deployment
+
+Use the Next.js preset, Node.js 24 and the default project root. Leave the environment variables empty. The Vercel build disables server-side inference by default, even if a team key is inherited. It never purchases credits or routes requests through AI Gateway.
+
+- Supported desktop Chrome installations run [Gemini Nano](https://developer.chrome.com/docs/ai/prompt-api) locally in English. The first setup can download several GB after a user explicitly chooses to enable the model. Chrome manages availability and storage.
+- The app validates generated JSON and evidence, recomputes the score, and releases the local session. A failed AI report can be retried with shorter text or replaced by a clearly labeled keyword comparison.
+- Unsupported devices can compare keywords. Files are read locally, and this mode never sends resume text to an API.
+- Test the hosted behavior locally with `VERCEL=1 npm run build` followed by `VERCEL=1 npm start`. The disabled server endpoint responds with 503 by design.
+
+## Optional server-side Next.js edition
+
+The optional server edition is separate from the zero-cost deployment. On Vercel it requires explicitly setting `JOBWORTHY_CLOUD_AI=1` as well as a server key and redeploying. Google usage can be billable. Review [Google’s terms](https://ai.google.dev/gemini-api/terms) before use, including regional and age restrictions. Never send personal, confidential or sensitive information to unpaid Google API services. Keep `GEMINI_API_KEY` in server secrets and leave `NEXT_PUBLIC_LOCAL_ONLY` unset. Configure provider quotas and request limits before exposing paid analysis publicly.
 
 
 Prompt-engineered resume ↔ job-description analysis for the SCSE4041 Prompt Engineering mini-project (Bennett University).
@@ -16,7 +37,7 @@ npm run evaluate -- --preset prompt-comparison --yes   # RQ1, 75 calls
 
 ## Frontend
 - Next.js App Router, Tailwind CSS v4 (design tokens in `app/globals.css`, light and dark), Lucide icons. No component framework.
-- The workspace calls the real `POST /api/analyze`, using multipart for file uploads (with real upload progress) or JSON for pasted text. The response is validated with the same Zod schema before anything is rendered.
+- In the server edition the workspace calls the real `POST /api/analyze`, using multipart for file uploads (with real upload progress) or JSON for pasted text. The response is validated with the same Zod schema before anything is rendered.
 - Loader steps are **illustrative** and run on a timer. The backend runs a single request, and no percentages are invented.
 - Results live in React context **in memory only**. Nothing goes to localStorage or sessionStorage, and a refresh clears them.
 - "Save as PDF" uses the browser's print dialog with a print stylesheet, so there is no PDF library.
@@ -32,7 +53,7 @@ npm run dev                  # http://localhost:3000
 | Variable | Required | Default |
 |---|---|---|
 | `GEMINI_API_KEY` | yes | — |
-| `GEMINI_MODEL` | no | `gemini-3.5-flash` |
+| `GEMINI_MODEL` | no | `gemini-3.5-flash-lite` |
 | `GEMINI_TIMEOUT_MS` | no | `120000` |
 | `GEMINI_THINKING_LEVEL` | no | `LOW` |
 | `OPENAI_API_KEY` | evaluation only | — |
